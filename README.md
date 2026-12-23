@@ -1,5 +1,9 @@
 # Iron Tomato
 
+<p align="center">
+  <img src="Resources/IconSource/icon.png" width="128" alt="Iron Tomato">
+</p>
+
 A macOS Pomodoro timer that lives in the menu bar and blocks distracting sites through `/etc/hosts` while you work.  
 Помидорный таймер для macOS, который живёт в строке меню и блокирует сайты из твоего списка через `/etc/hosts`, пока идёт работа.
 
@@ -137,7 +141,7 @@ Resources/                   Info.plist, AppIcon.icns, IconSource/icon.jpeg
 scripts/                     сборка .app, установка/удаление помощника, иконка
 ```
 
-Иконка приложения: исходник лежит в `Resources/IconSource/icon.jpeg` (1024×1024). `./scripts/make-icon.sh` конвертирует JPEG в PNG, вырезает прозрачный скруглённый квадрат и собирает `Resources/AppIcon.icns`.
+Иконка приложения: исходник лежит в `Resources/IconSource/icon.jpeg` (1024×1024). `./scripts/make-icon.sh` конвертирует JPEG в PNG, вырезает прозрачный скруглённый квадрат, собирает `Resources/AppIcon.icns` и обновляет `Resources/IconSource/icon.png` для картинки в этом README.
 
 ---
 
@@ -273,4 +277,4 @@ Resources/                   Info.plist, AppIcon.icns, IconSource/icon.jpeg
 scripts/                     .app build, helper install/uninstall, icon generation
 ```
 
-App icon: the source lives at `Resources/IconSource/icon.jpeg` (1024×1024). `./scripts/make-icon.sh` converts the JPEG to PNG, applies a transparent rounded-square mask and produces `Resources/AppIcon.icns`.
+App icon: the source lives at `Resources/IconSource/icon.jpeg` (1024×1024). `./scripts/make-icon.sh` converts the JPEG to PNG, applies a transparent rounded-square mask, produces `Resources/AppIcon.icns` and refreshes `Resources/IconSource/icon.png` used by this README.

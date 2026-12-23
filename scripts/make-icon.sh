@@ -34,4 +34,5 @@ do
 done
 
 /usr/bin/iconutil -c icns "$ICONSET" -o "$ROOT/Resources/AppIcon.icns"
-echo "Generated $ROOT/Resources/AppIcon.icns from $SOURCE"
+/usr/bin/sips -z 512 512 "$MASTER" --out "$ROOT/Resources/IconSource/icon.png" >/dev/null
+echo "Generated $ROOT/Resources/AppIcon.icns and $ROOT/Resources/IconSource/icon.png from $SOURCE"
