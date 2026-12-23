@@ -201,16 +201,6 @@ final class AppModel: ObservableObject {
 
     // MARK: - Commands
 
-    func applyPreset(_ preset: IntervalPreset) {
-        guard !isSessionActive else { return }
-        var updated = settings
-        updated.workMinutes = preset.workMinutes
-        updated.shortRestMinutes = preset.shortRestMinutes
-        updated.longRestMinutes = preset.longRestMinutes
-        updated.worksPerSet = preset.worksPerSet
-        settings = updated
-    }
-
     func startWork() {
         guard !actionInFlight else { return }
         guard helperAvailable, snapshot != nil else {

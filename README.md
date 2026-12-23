@@ -66,7 +66,7 @@ grep -A20 'IronTomato' /etc/hosts
 
 ### Как пользоваться
 
-- **Интервалы** — готовый пресет из селекта («Стандарт», «Классика», «Спринт», «Глубокая работа») или ручной ввод чисел: рабочий интервал, короткий и длинный перерыв, число рабочих интервалов в сете. После ручной правки селект показывает «Свои настройки». Во время активной сессии поля заблокированы и применятся со следующего «Старта».
+- **Интервалы** — ручной ввод чисел или быстрый выбор из селекта (5, 10, 15, 25 мин и т.д.) для рабочего интервала, короткого и длинного перерыва; число рабочих интервалов в сете задаётся полем или стрелками. Селект и поле связаны: выбор в селекте меняет число, а введённое вручную значение подставляется в селект. Во время активной сессии поля заблокированы и применятся со следующего «Старта».
 - **Сайты** — по одному домену в строке. Можно вставлять целые ссылки: `https://www.youtube.com/watch?v=...` превратится в `youtube.com`.
 - **Звуки** — системный звук при завершении рабочего интервала и перерыва. Играет, только пока приложение запущено.
 - **Общие** — установка/удаление помощника и автозапуск при входе.
@@ -202,7 +202,7 @@ grep -A20 'IronTomato' /etc/hosts
 
 ### Usage
 
-- **«Интервалы»** (Intervals) — pick a preset from the dropdown (Standard, Classic, Sprint, Deep Work) or type the work interval, short and long break, and number of work intervals per set manually. After a manual edit the dropdown shows Custom. Locked while a session is active; changes apply from the next Start.
+- **«Интервалы»** (Intervals) — type a number or pick a quick value from the bound dropdown (5, 10, 15, 25 min, etc.) for the work interval, short and long break; the number of work intervals per set is edited with a field or stepper. The dropdown and the field share the same value: picking from the dropdown updates the number, and a manually typed value is reflected in the dropdown. Locked while a session is active; changes apply from the next Start.
 - **«Сайты»** (Sites) — one domain per line. Full URLs are accepted: `https://www.youtube.com/watch?v=...` becomes `youtube.com`.
 - **«Звуки»** (Sounds) — system sound when work or a break ends. Plays only while the app is running.
 - **«Общие»** (General) — install/remove the helper and toggle launch at login.

@@ -215,43 +215,40 @@ private struct ErrorBanner: View {
 private struct IntervalsView: View {
     @ObservedObject var model: AppModel
 
-    private var presetBinding: Binding<String?> {
-        Binding(
-            get: { IntervalPreset.matching(model.settings)?.id },
-            set: { id in
-                guard let id, let preset = IntervalPreset.all.first(where: { $0.id == id }) else { return }
-                model.applyPreset(preset)
-            }
-        )
-    }
-
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             VStack(spacing: 0) {
-                HStack(spacing: 8) {
-                    Text("Пресет")
-                        .font(.system(size: 13))
-                    Spacer(minLength: 4)
-                    Picker("Пресет", selection: presetBinding) {
-                        ForEach(IntervalPreset.all) { preset in
-                            Text(preset.name).tag(Optional(preset.id))
-                        }
-                        Text("Свои настройки").tag(String?.none)
-                    }
-                    .labelsHidden()
-                    .pickerStyle(.menu)
-                    .frame(maxWidth: 190, alignment: .trailing)
-                    .accessibilityLabel("Пресет интервалов")
-                }
-                .frame(height: 34)
+                IntervalRow(
+                    title: "Рабочий интервал",
+                    value: $model.settings.workMinutes,
+                    range: 1...180,
+                    unit: "мин",
+                    values: [5, 10, 15, 20, 25, 30, 40, 45, 50, 60, 90]
+                )
                 Divider().opacity(0.5)
-                IntervalRow(title: "Рабочий интервал", value: $model.settings.workMinutes, range: 1...180, unit: "мин")
+                IntervalRow(
+                    title: "Короткий перерыв",
+                    value: $model.settings.shortRestMinutes,
+                    range: 1...120,
+                    unit: "мин",
+                    values: [1, 3, 5, 10, 15, 20, 25, 30]
+                )
                 Divider().opacity(0.5)
-                IntervalRow(title: "Короткий перерыв", value: $model.settings.shortRestMinutes, range: 1...120, unit: "мин")
+                IntervalRow(
+                    title: "Длинный перерыв",
+                    value: $model.settings.longRestMinutes,
+                    range: 1...180,
+                    unit: "мин",
+                    values: [5, 10, 15, 20, 25, 30, 45, 60, 90]
+                )
                 Divider().opacity(0.5)
-                IntervalRow(title: "Длинный перерыв", value: $model.settings.longRestMinutes, range: 1...180, unit: "мин")
-                Divider().opacity(0.5)
-                IntervalRow(title: "Рабочих интервалов в сете", value: $model.settings.worksPerSet, range: 1...12, unit: "")
+                IntervalRow(
+                    title: "Рабочих интервалов в сете",
+                    value: $model.settings.worksPerSet,
+                    range: 1...12,
+                    unit: "",
+                    values: []
+                )
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 4)
@@ -277,29 +274,44 @@ private struct IntervalRow: View {
     @Binding var value: Int
     let range: ClosedRange<Int>
     let unit: String
+    let values: [Int]
 
     var body: some View {
         HStack(spacing: 6) {
             Text(title)
                 .font(.system(size: 13))
             Spacer(minLength: 4)
+            if !values.isEmpty {
+                Picker(title, selection: clampedValue) {
+                    ForEach(pickerValues, id: \.self) { minute in
+                        Text("\(minute) \(unit)").tag(minute)
+                    }
+                }
+                .labelsHidden()
+                .pickerStyle(.menu)
+                .frame(width: 76, alignment: .trailing)
+                .accessibilityLabel("\(title): выбрать из списка")
+                .help("Выбрать из списка")
+            }
             TextField("", value: clampedValue, format: .number)
                 .textFieldStyle(.roundedBorder)
                 .multilineTextAlignment(.trailing)
                 .font(.system(size: 13).monospacedDigit())
-                .frame(width: 44)
+                .frame(width: 40)
                 .controlSize(.small)
-                .accessibilityLabel(title)
-            if !unit.isEmpty {
-                Text(unit)
-                    .font(.system(size: 13))
-                    .foregroundStyle(.secondary)
-            }
+                .accessibilityLabel(unit.isEmpty ? title : "\(title), \(unit)")
+                .help(unit.isEmpty ? "Ввести вручную" : "Ввести вручную, \(unit)")
             Stepper("", value: clampedValue, in: range)
                 .labelsHidden()
                 .accessibilityLabel("\(title): изменить")
         }
         .frame(height: 34)
+    }
+
+    /// The select is bound to the same value as manual input, so a manually entered
+    /// value that is not in the quick list is added to it and shown as selected.
+    private var pickerValues: [Int] {
+        Array(Set(values + [value])).sorted()
     }
 
     private var clampedValue: Binding<Int> {
