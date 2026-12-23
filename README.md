@@ -23,6 +23,17 @@ A personal Pomodoro timer for macOS. It has no window and no Dock icon — it li
 - Settings: intervals, domain list, sound, launch at login, interface language.
 - **English is the default language; Russian is available under General → Language.**
 
+### Ready-made release
+
+Universal builds (Apple Silicon + Intel) are attached to the **Releases** tab on GitHub. They are ad-hoc signed but not notarized, so macOS blocks the first launch. Unzip the archive, move `IronTomato.app` to `/Applications`, then clear the quarantine flag once:
+
+```sh
+xattr -dr com.apple.quarantine /Applications/IronTomato.app
+open /Applications/IronTomato.app
+```
+
+Alternatively, open **System Settings → Privacy & Security** and click **Open Anyway** for Iron Tomato. After that, install the helper as described in [Build it yourself](#build-it-yourself). The command is needed only for a downloaded release; `./scripts/install.sh` builds locally and does not trigger Gatekeeper.
+
 ### Build it yourself
 
 Requirements:
@@ -35,10 +46,10 @@ Requirements:
 git clone <repository-url> iron-tomato
 cd iron-tomato
 swift test                  # 38 tests, no external dependencies
-./scripts/install.sh        # release build → /Applications/IronTomato.app → launch
+./scripts/install.sh        # universal build → /Applications/IronTomato.app → launch
 ```
 
-`install.sh` calls `scripts/build-app.sh`, which builds the release binaries, assembles the `.app` bundle under `build/`, signs it ad-hoc and copies it to `/Applications`. No keys, tokens or config files are required. The app is built for the current Mac's architecture and is not notarized — fine for personal use.
+`install.sh` calls `scripts/build-app.sh`, which builds both slices (`arm64` and `x86_64`, cross-compiling the other one on any Mac), merges them into a universal `.app` with `lipo`, signs it ad-hoc, copies it to `/Applications` and creates `build/IronTomato-<version>-universal.zip` for GitHub Releases. No keys, tokens or config files are required. The app is not notarized — fine for personal use.
 
 After the first launch, install the helper:
 
@@ -53,7 +64,7 @@ Without the helper you can edit settings, but **Start** is disabled: the timer a
 Other commands:
 
 ```sh
-./scripts/build-app.sh      # build only: build/IronTomato.app (copy to /Applications manually if you like)
+./scripts/build-app.sh      # universal .app in build/ + build/IronTomato-<version>-universal.zip for Releases
 swift build                 # debug build
 ./scripts/make-icon.sh      # rebuild Resources/AppIcon.icns and the README PNG from Resources/IconSource/icon.jpeg
 ```
@@ -159,6 +170,17 @@ App icon: the source lives at `Resources/IconSource/icon.jpeg` (1024×1024). `./
 - Настройки: интервалы, список доменов, звук, автозапуск, язык интерфейса.
 - **Язык по умолчанию — английский; русский переключается в «Общие» → «Язык».**
 
+### Готовый релиз
+
+Универсальные сборки (Apple Silicon + Intel) лежат во вкладке **Releases** на GitHub. Они подписаны ad-hoc и не нотаризованы, поэтому macOS блокирует первый запуск. Распакуй архив, положи `IronTomato.app` в `/Applications` и один раз сними quarantine:
+
+```sh
+xattr -dr com.apple.quarantine /Applications/IronTomato.app
+open /Applications/IronTomato.app
+```
+
+Либо открой **System Settings → Privacy & Security → Open Anyway** для Iron Tomato. После этого установи помощника, как описано в разделе «Сборка под себя». Команда нужна только для скачанного релиза; `./scripts/install.sh` собирает приложение локально, и Gatekeeper не вмешивается.
+
 ### Сборка под себя
 
 Что понадобится:
@@ -171,10 +193,10 @@ App icon: the source lives at `Resources/IconSource/icon.jpeg` (1024×1024). `./
 git clone <URL репозитория> iron-tomato
 cd iron-tomato
 swift test                  # 38 тестов, внешних зависимостей нет
-./scripts/install.sh        # release-сборка → /Applications/IronTomato.app → запуск
+./scripts/install.sh        # универсальная сборка → /Applications/IronTomato.app → запуск
 ```
 
-`install.sh` вызывает `scripts/build-app.sh`: тот собирает release-бинарники, складывает `.app` в `build/`, подписывает его ad-hoc подписью и копирует в `/Applications`. Никаких ключей, токенов или конфигов для сборки не нужно. Приложение собирается под архитектуру текущего Mac и не нотаризуется — для личного использования этого достаточно.
+`install.sh` вызывает `scripts/build-app.sh`: тот собирает оба слайса (`arm64` и `x86_64`, второй кросс-компиляцией на любом Mac), склеивает их в универсальный `.app` через `lipo`, подписывает ad-hoc, копирует в `/Applications` и создаёт `build/IronTomato-<версия>-universal.zip` для GitHub Releases. Никаких ключей, токенов или конфигов для сборки не нужно. Приложение не нотаризуется — для личного использования этого достаточно.
 
 После первого запуска установи помощника:
 
@@ -191,7 +213,7 @@ swift test                  # 38 тестов, внешних зависимос
 Другие команды:
 
 ```sh
-./scripts/build-app.sh      # только собрать: build/IronTomato.app (можно скопировать в /Applications вручную)
+./scripts/build-app.sh      # универсальный .app в build/ + build/IronTomato-<версия>-universal.zip для Releases
 swift build                 # debug-сборка
 ./scripts/make-icon.sh      # пересобрать Resources/AppIcon.icns и PNG для README из Resources/IconSource/icon.jpeg
 ```
