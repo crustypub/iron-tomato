@@ -9,12 +9,12 @@ private enum PopoverTab: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    var title: String {
+    func title(_ l10n: L10n) -> String {
         switch self {
-        case .intervals: return "Интервалы"
-        case .sites: return "Сайты"
-        case .sounds: return "Звуки"
-        case .general: return "Общие"
+        case .intervals: return l10n.t("Intervals", "Интервалы")
+        case .sites: return l10n.t("Sites", "Сайты")
+        case .sounds: return l10n.t("Sounds", "Звуки")
+        case .general: return l10n.t("General", "Общие")
         }
     }
 }
@@ -24,6 +24,7 @@ struct ContentView: View {
     @State private var tab: PopoverTab = .intervals
 
     var body: some View {
+        let t = model.l10n
         VStack(spacing: 10) {
             topPanel
 
@@ -33,7 +34,7 @@ struct ContentView: View {
 
             Picker("", selection: $tab) {
                 ForEach(PopoverTab.allCases) { item in
-                    Text(item.title).tag(item)
+                    Text(item.title(t)).tag(item)
                 }
             }
             .pickerStyle(.segmented)
@@ -58,28 +59,37 @@ struct ContentView: View {
         .padding(14)
         .frame(width: 340)
         .onAppear { model.refresh() }
-        .alert("Прервать работу?", isPresented: $model.showCancelConfirmation) {
-            Button("Продолжить", role: .cancel) {}
-            Button("Прервать и разблокировать", role: .destructive) {
+        .alert(t.t("Cancel this work session?", "Прервать работу?"), isPresented: $model.showCancelConfirmation) {
+            Button(t.t("Keep working", "Продолжить"), role: .cancel) {}
+            Button(t.t("Cancel and unblock", "Прервать и разблокировать"), role: .destructive) {
                 model.resetTimer()
             }
         } message: {
-            Text("Таймер остановится, сайты разблокируются, перерыв не начнётся.")
+            Text(t.t(
+                "The timer will stop, sites will be unblocked, and no break will start.",
+                "Таймер остановится, сайты разблокируются, перерыв не начнётся."
+            ))
         }
     }
 
     @ViewBuilder
     private var topPanel: some View {
+        let t = model.l10n
         if model.phase == .idle {
             VStack(spacing: 6) {
                 Button(action: model.startWork) {
-                    Text(model.actionInFlight ? "Запуск…" : "Старт")
+                    Text(model.actionInFlight
+                         ? t.t("Starting…", "Запуск…")
+                         : t.t("Start", "Старт"))
                 }
                 .buttonStyle(StartButtonStyle())
                 .disabled(!model.helperAvailable || model.actionInFlight)
 
                 if !model.helperAvailable {
-                    Text("Помощник не установлен или не отвечает — вкладка «Общие».")
+                    Text(t.t(
+                        "Helper is not installed or not responding — see the General tab.",
+                        "Помощник не установлен или не отвечает — вкладка «Общие»."
+                    ))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
@@ -111,7 +121,7 @@ struct ContentView: View {
                 }
 
                 if model.phase == .working {
-                    Button("Отменить сессию") {
+                    Button(t.t("Cancel session", "Отменить сессию")) {
                         model.showCancelConfirmation = true
                     }
                     .buttonStyle(.plain)
@@ -119,14 +129,14 @@ struct ContentView: View {
                     .foregroundStyle(Color.red)
                     .disabled(model.actionInFlight)
                 } else if model.phase == .resting {
-                    Button("Сбросить перерыв") {
+                    Button(t.t("Reset break", "Сбросить перерыв")) {
                         model.resetTimer()
                     }
                     .buttonStyle(.plain)
                     .font(.footnote.weight(.medium))
                     .foregroundStyle(accentColor)
                     .disabled(model.actionInFlight)
-                    .help("Завершить перерыв и вернуться к ожиданию")
+                    .help(t.t("End the break and return to idle", "Завершить перерыв и вернуться к ожиданию"))
                 }
             }
         }
@@ -139,15 +149,16 @@ struct ContentView: View {
     }
 
     private var footer: some View {
-        VStack(spacing: 6) {
+        let t = model.l10n
+        return VStack(spacing: 6) {
             Divider()
             HStack {
-                Button("О программе") { model.showAbout() }
+                Button(t.t("About", "О программе")) { model.showAbout() }
                     .buttonStyle(.plain)
                 Spacer()
             }
             HStack {
-                Button("Выйти") { model.quit() }
+                Button(t.t("Quit", "Выйти")) { model.quit() }
                     .buttonStyle(.plain)
                     .keyboardShortcut("q", modifiers: .command)
                 Spacer()
@@ -216,38 +227,43 @@ private struct IntervalsView: View {
     @ObservedObject var model: AppModel
 
     var body: some View {
+        let t = model.l10n
         VStack(alignment: .leading, spacing: 8) {
             VStack(spacing: 0) {
                 IntervalRow(
-                    title: "Рабочий интервал",
+                    title: t.t("Work interval", "Рабочий интервал"),
                     value: $model.settings.workMinutes,
                     range: 1...180,
-                    unit: "мин",
-                    values: [5, 10, 15, 20, 25, 30, 40, 45, 50, 60, 90]
+                    unit: t.t("min", "мин"),
+                    values: [5, 10, 15, 20, 25, 30, 40, 45, 50, 60, 90],
+                    l10n: t
                 )
                 Divider().opacity(0.5)
                 IntervalRow(
-                    title: "Короткий перерыв",
+                    title: t.t("Short break", "Короткий перерыв"),
                     value: $model.settings.shortRestMinutes,
                     range: 1...120,
-                    unit: "мин",
-                    values: [1, 3, 5, 10, 15, 20, 25, 30]
+                    unit: t.t("min", "мин"),
+                    values: [1, 3, 5, 10, 15, 20, 25, 30],
+                    l10n: t
                 )
                 Divider().opacity(0.5)
                 IntervalRow(
-                    title: "Длинный перерыв",
+                    title: t.t("Long break", "Длинный перерыв"),
                     value: $model.settings.longRestMinutes,
                     range: 1...180,
-                    unit: "мин",
-                    values: [5, 10, 15, 20, 25, 30, 45, 60, 90]
+                    unit: t.t("min", "мин"),
+                    values: [5, 10, 15, 20, 25, 30, 45, 60, 90],
+                    l10n: t
                 )
                 Divider().opacity(0.5)
                 IntervalRow(
-                    title: "Рабочих интервалов в сете",
+                    title: t.t("Work intervals per set", "Рабочих интервалов в сете"),
                     value: $model.settings.worksPerSet,
                     range: 1...12,
                     unit: "",
-                    values: []
+                    values: [],
+                    l10n: t
                 )
             }
             .padding(.horizontal, 12)
@@ -260,8 +276,8 @@ private struct IntervalsView: View {
             .opacity(model.isSessionActive ? 0.6 : 1)
 
             Text(model.isSessionActive
-                 ? "Настройки можно менять после завершения сессии."
-                 : "После каждого N-го рабочего интервала будет длинный перерыв.")
+                 ? t.t("Settings can be changed after the session ends.", "Настройки можно менять после завершения сессии.")
+                 : t.t("After every Nth work interval a long break starts.", "После каждого N-го рабочего интервала будет длинный перерыв."))
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -275,6 +291,7 @@ private struct IntervalRow: View {
     let range: ClosedRange<Int>
     let unit: String
     let values: [Int]
+    let l10n: L10n
 
     var body: some View {
         HStack(spacing: 6) {
@@ -290,8 +307,8 @@ private struct IntervalRow: View {
                 .labelsHidden()
                 .pickerStyle(.menu)
                 .frame(width: 76, alignment: .trailing)
-                .accessibilityLabel("\(title): выбрать из списка")
-                .help("Выбрать из списка")
+                .accessibilityLabel(l10n.t("\(title): choose from list", "\(title): выбрать из списка"))
+                .help(l10n.t("Choose from list", "Выбрать из списка"))
             }
             TextField("", value: clampedValue, format: .number)
                 .textFieldStyle(.roundedBorder)
@@ -300,10 +317,12 @@ private struct IntervalRow: View {
                 .frame(width: 40)
                 .controlSize(.small)
                 .accessibilityLabel(unit.isEmpty ? title : "\(title), \(unit)")
-                .help(unit.isEmpty ? "Ввести вручную" : "Ввести вручную, \(unit)")
+                .help(unit.isEmpty
+                      ? l10n.t("Enter manually", "Ввести вручную")
+                      : l10n.t("Enter manually, \(unit)", "Ввести вручную, \(unit)"))
             Stepper("", value: clampedValue, in: range)
                 .labelsHidden()
-                .accessibilityLabel("\(title): изменить")
+                .accessibilityLabel(l10n.t("\(title): adjust", "\(title): изменить"))
         }
         .frame(height: 34)
     }
@@ -326,6 +345,7 @@ private struct SitesView: View {
     @ObservedObject var model: AppModel
 
     var body: some View {
+        let t = model.l10n
         let parsed = model.parsedBlocklist
         VStack(alignment: .leading, spacing: 8) {
             TextEditor(text: $model.settings.blocklistText)
@@ -346,34 +366,46 @@ private struct SitesView: View {
                 .opacity(model.isSessionActive ? 0.6 : 1)
 
             if let firstInvalid = parsed.invalid.first {
-                Text(invalidSummary(parsed.invalid, first: firstInvalid))
+                Text(invalidSummary(parsed.invalid, first: firstInvalid, t))
                     .font(.caption)
                     .foregroundStyle(.orange)
                     .fixedSize(horizontal: false, vertical: true)
             } else if parsed.domains.isEmpty {
-                Text("По одному домену в строке. Пустой список — просто таймер без блокировки.")
+                Text(t.t(
+                    "One domain per line. An empty list is just a timer without blocking.",
+                    "По одному домену в строке. Пустой список — просто таймер без блокировки."
+                ))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
-                Text("Доменов к блокировке: \(parsed.domains.count). Блокируются сам домен и www.")
+                Text(t.t(
+                    "Domains to block: \(parsed.domains.count). The bare domain and www are blocked.",
+                    "Доменов к блокировке: \(parsed.domains.count). Блокируются сам домен и www."
+                ))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
             if model.isSessionActive {
-                Text("Список зафиксирован до конца сессии.")
+                Text(t.t("The list is locked until the session ends.", "Список зафиксирован до конца сессии."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
         }
     }
 
-    private func invalidSummary(_ invalid: [String], first: String) -> String {
+    private func invalidSummary(_ invalid: [String], first: String, _ l10n: L10n) -> String {
         invalid.count == 1
-            ? "Не распознано: «\(first)». Исправьте или удалите строку."
-            : "Не распознано строк: \(invalid.count), первая — «\(first)»."
+            ? l10n.t(
+                "Not recognized: “\(first)”. Fix or remove the line.",
+                "Не распознано: «\(first)». Исправьте или удалите строку."
+            )
+            : l10n.t(
+                "Unrecognized lines: \(invalid.count), first is “\(first)”.",
+                "Не распознано строк: \(invalid.count), первая — «\(first)»."
+            )
     }
 }
 
@@ -381,8 +413,9 @@ private struct SoundsView: View {
     @ObservedObject var model: AppModel
 
     var body: some View {
+        let t = model.l10n
         VStack(alignment: .leading, spacing: 6) {
-            Toggle("Звук при смене интервалов", isOn: $model.settings.soundsEnabled)
+            Toggle(t.t("Sound when intervals change", "Звук при смене интервалов"), isOn: $model.settings.soundsEnabled)
                 .toggleStyle(.switch)
                 .controlSize(.small)
                 .font(.system(size: 13))
@@ -390,10 +423,10 @@ private struct SoundsView: View {
             Divider().opacity(0.5).padding(.vertical, 4)
 
             HStack {
-                Text("Звук")
+                Text(t.t("Sound", "Звук"))
                     .font(.system(size: 13))
                 Spacer()
-                Picker("Звук", selection: $model.settings.soundName) {
+                Picker(t.t("Sound", "Звук"), selection: $model.settings.soundName) {
                     ForEach(PomodoroSettings.availableSounds, id: \.self) { name in
                         Text(name).tag(name)
                     }
@@ -403,10 +436,10 @@ private struct SoundsView: View {
                 .disabled(!model.settings.soundsEnabled)
             }
 
-            Button("Прослушать") { model.previewSound() }
+            Button(t.t("Preview", "Прослушать")) { model.previewSound() }
                 .disabled(!model.settings.soundsEnabled)
 
-            Text("Звук играет, только когда приложение запущено.")
+            Text(t.t("Sound plays only while the app is running.", "Звук играет, только когда приложение запущено."))
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -424,6 +457,7 @@ private struct GeneralView: View {
     @ObservedObject var model: AppModel
 
     var body: some View {
+        let t = model.l10n
         VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .top, spacing: 8) {
@@ -445,15 +479,15 @@ private struct GeneralView: View {
                     HStack(spacing: 6) {
                         ProgressView()
                             .controlSize(.small)
-                        Text("Ожидание подтверждения…")
+                        Text(t.t("Waiting for confirmation…", "Ожидание подтверждения…"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
                 } else if model.helperAvailable {
-                    Button("Удалить помощника") { model.uninstallHelper() }
+                    Button(t.t("Remove helper", "Удалить помощника")) { model.uninstallHelper() }
                         .disabled(model.isSessionActive)
                     if model.isSessionActive {
-                        Text("Удаление доступно после завершения сессии.")
+                        Text(t.t("Removing is available after the session ends.", "Удаление доступно после завершения сессии."))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -468,8 +502,25 @@ private struct GeneralView: View {
                     .fill(Color.primary.opacity(0.06))
             )
 
-            VStack(alignment: .leading, spacing: 6) {
-                Toggle("Запускать при входе", isOn: Binding(
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) {
+                    Text(t.t("Language", "Язык"))
+                        .font(.system(size: 13))
+                    Spacer()
+                    Picker(t.t("Language", "Язык"), selection: $model.language) {
+                        ForEach(AppLanguage.allCases) { language in
+                            Text(language.title).tag(language)
+                        }
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.menu)
+                    .frame(width: 130, alignment: .trailing)
+                    .accessibilityLabel(t.t("Language", "Язык"))
+                }
+
+                Divider().opacity(0.5)
+
+                Toggle(t.t("Launch at login", "Запускать при входе"), isOn: Binding(
                     get: { model.launchAtLogin },
                     set: { model.setLaunchAtLogin($0) }
                 ))
@@ -477,7 +528,10 @@ private struct GeneralView: View {
                 .controlSize(.small)
                 .font(.system(size: 13))
 
-                Text("Иконка появится в строке меню после входа в систему.")
+                Text(t.t(
+                    "The icon will appear in the menu bar after you log in.",
+                    "Иконка появится в строке меню после входа в систему."
+                ))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

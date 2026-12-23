@@ -53,7 +53,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         let iconKey = phase == .resting ? "cup" : "tomato"
         if iconKey != lastIconKey {
             if phase == .resting {
-                button.image = NSImage(systemSymbolName: "cup.and.saucer.fill", accessibilityDescription: "Перерыв")
+                button.image = NSImage(systemSymbolName: "cup.and.saucer.fill", accessibilityDescription: model.phaseTitle)
             } else {
                 button.image = TomatoIcon.template
             }
@@ -67,12 +67,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             lastTitle = title
         }
 
+        let t = model.l10n
         let tooltip: String
         switch phase {
         case .working:
-            tooltip = "Iron Tomato — работа, осталось \(model.countdownText)"
+            tooltip = t.t(
+                "Iron Tomato — work, \(model.countdownText) left",
+                "Iron Tomato — работа, осталось \(model.countdownText)"
+            )
         case .resting:
-            tooltip = "Iron Tomato — \(model.phaseTitle.lowercased()), осталось \(model.countdownText)"
+            tooltip = t.t(
+                "Iron Tomato — \(model.phaseTitle.lowercased()), \(model.countdownText) left",
+                "Iron Tomato — \(model.phaseTitle.lowercased()), осталось \(model.countdownText)"
+            )
         case .idle:
             tooltip = "Iron Tomato"
         }

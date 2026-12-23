@@ -44,8 +44,12 @@ final class AppModel: ObservableObject {
     @Published private(set) var actionInFlight = false
     @Published private(set) var helperActionInFlight = false
     @Published private(set) var launchAtLogin = false
+    @Published var language: AppLanguage {
+        didSet { UserDefaults.standard.set(language.rawValue, forKey: Self.languageKey) }
+    }
 
     private static let settingsKey = "IronTomato.settings.v1"
+    private static let languageKey = "IronTomato.language"
 
     private let backgroundQueue = DispatchQueue(label: "com.irontomato.app.background", qos: .userInitiated)
     private var timer: Timer?
@@ -55,6 +59,7 @@ final class AppModel: ObservableObject {
 
     init() {
         settings = Self.loadSettings()
+        language = Self.loadLanguage()
         launchAtLogin = SMAppService.mainApp.status == .enabled
         refresh()
 
@@ -66,6 +71,8 @@ final class AppModel: ObservableObject {
     }
 
     // MARK: - Derived view state
+
+    var l10n: L10n { L10n(language: language) }
 
     var phase: Phase { snapshot?.state.phase ?? .idle }
     var isSessionActive: Bool { phase != .idle }
@@ -79,22 +86,35 @@ final class AppModel: ObservableObject {
     }
 
     var helperStatusTitle: String {
-        if helperAvailable { return "Помощник установлен" }
-        return helperInstalledOnDisk ? "Помощник не отвечает" : "Помощник не установлен"
+        let t = l10n
+        if helperAvailable { return t.t("Helper installed", "Помощник установлен") }
+        return helperInstalledOnDisk
+            ? t.t("Helper is not responding", "Помощник не отвечает")
+            : t.t("Helper is not installed", "Помощник не установлен")
     }
 
     var helperStatusDetail: String {
+        let t = l10n
         if helperAvailable {
-            return "Блокировка работает в фоне, даже если приложение закрыто."
+            return t.t(
+                "Blocking keeps running in the background even when the app is closed.",
+                "Блокировка работает в фоне, даже если приложение закрыто."
+            )
         }
         if helperInstalledOnDisk {
-            return "Попробуйте переустановить помощника."
+            return t.t("Try reinstalling the helper.", "Попробуйте переустановить помощника.")
         }
-        return "Нужен один раз ввести пароль администратора. Без помощника блокировка недоступна."
+        return t.t(
+            "You will enter the administrator password once. Without the helper, blocking is unavailable.",
+            "Нужен один раз ввести пароль администратора. Без помощника блокировка недоступна."
+        )
     }
 
     var helperButtonTitle: String {
-        helperInstalledOnDisk ? "Переустановить помощника" : "Установить помощника"
+        let t = l10n
+        return helperInstalledOnDisk
+            ? t.t("Reinstall helper", "Переустановить помощника")
+            : t.t("Install helper", "Установить помощника")
     }
 
     var parsedBlocklist: (domains: [String], invalid: [String]) {
@@ -102,11 +122,14 @@ final class AppModel: ObservableObject {
     }
 
     var phaseTitle: String {
+        let t = l10n
         switch phase {
         case .working:
-            return "Работа"
+            return t.t("Work", "Работа")
         case .resting:
-            return snapshot?.state.plannedRestIsLong == true ? "Длинный перерыв" : "Короткий перерыв"
+            return snapshot?.state.plannedRestIsLong == true
+                ? t.t("Long break", "Длинный перерыв")
+                : t.t("Short break", "Короткий перерыв")
         case .idle:
             return ""
         }
@@ -204,12 +227,19 @@ final class AppModel: ObservableObject {
     func startWork() {
         guard !actionInFlight else { return }
         guard helperAvailable, snapshot != nil else {
-            localError = "Помощник недоступен. Установите его во вкладке «Общие»."
+            localError = l10n.t(
+                "Helper is unavailable. Install it in the General tab.",
+                "Помощник недоступен. Установите его во вкладке «Общие»."
+            )
             return
         }
         let parsed = parsedBlocklist
         guard parsed.invalid.isEmpty else {
-            localError = "Исправьте список сайтов: «\(parsed.invalid[0])»."
+            let value = parsed.invalid[0]
+            localError = l10n.t(
+                "Fix the site list: “\(value)”.",
+                "Исправьте список сайтов: «\(value)»."
+            )
             return
         }
 
@@ -256,7 +286,10 @@ final class AppModel: ObservableObject {
         case .failure:
             helperAvailable = false
             snapshot = nil
-            localError = "Помощник недоступен. Попробуйте переустановить его во вкладке «Общие»."
+            localError = l10n.t(
+                "Helper is unavailable. Try reinstalling it in the General tab.",
+                "Помощник недоступен. Попробуйте переустановить его во вкладке «Общие»."
+            )
         }
     }
 
@@ -286,13 +319,17 @@ final class AppModel: ObservableObject {
     private func runAdminScript(named name: String) {
         guard !helperActionInFlight else { return }
         guard let scriptURL = Bundle.main.url(forResource: name, withExtension: nil) else {
-            localError = "В приложении не найден скрипт \(name)."
+            localError = l10n.t(
+                "Installer script \(name) was not found in the app bundle.",
+                "В приложении не найден скрипт \(name)."
+            )
             return
         }
         localError = nil
         helperActionInFlight = true
+        let language = language
         backgroundQueue.async { [weak self] in
-            let result = Self.runAdminScript(at: scriptURL)
+            let result = Self.runAdminScript(at: scriptURL, language: language)
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.helperActionInFlight = false
@@ -308,7 +345,8 @@ final class AppModel: ObservableObject {
         }
     }
 
-    private static func runAdminScript(at url: URL) -> Result<Void, Error> {
+    private static func runAdminScript(at url: URL, language: AppLanguage) -> Result<Void, Error> {
+        let t = L10n(language: language)
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
         process.arguments = [
@@ -324,7 +362,10 @@ final class AppModel: ObservableObject {
         do {
             try process.run()
         } catch {
-            return .failure(AdminScriptError(message: "Не удалось запустить установщик: \(error.localizedDescription)"))
+            return .failure(AdminScriptError(message: t.t(
+                "Could not start the installer: \(error.localizedDescription)",
+                "Не удалось запустить установщик: \(error.localizedDescription)"
+            )))
         }
         let outputData = outputPipe.fileHandleForReading.readDataToEndOfFile()
         let errorData = errorPipe.fileHandleForReading.readDataToEndOfFile()
@@ -334,10 +375,14 @@ final class AppModel: ObservableObject {
         let stderr = String(data: errorData, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let stdout = String(data: outputData, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         if stderr.contains("-128") || stderr.localizedCaseInsensitiveContains("user canceled") || stderr.localizedCaseInsensitiveContains("user cancelled") {
-            return .failure(AdminScriptError(message: "Действие отменено."))
+            return .failure(AdminScriptError(message: t.t("Action cancelled.", "Действие отменено.")))
         }
         let detail = stderr.isEmpty ? stdout : stderr
-        return .failure(AdminScriptError(message: detail.isEmpty ? "Скрипт завершился с кодом \(process.terminationStatus)." : detail))
+        let exitMessage = t.t(
+            "The script exited with code \(process.terminationStatus).",
+            "Скрипт завершился с кодом \(process.terminationStatus)."
+        )
+        return .failure(AdminScriptError(message: detail.isEmpty ? exitMessage : detail))
     }
 
     // MARK: - Login item
@@ -351,11 +396,17 @@ final class AppModel: ObservableObject {
             }
             launchAtLogin = SMAppService.mainApp.status == .enabled
             if enabled && !launchAtLogin {
-                localError = "macOS не включил автозапуск. Проверьте «Объекты входа» в настройках системы."
+                localError = l10n.t(
+                    "macOS did not enable launch at login. Check Login Items in System Settings.",
+                    "macOS не включил автозапуск. Проверьте «Объекты входа» в настройках системы."
+                )
             }
         } catch {
             launchAtLogin = SMAppService.mainApp.status == .enabled
-            localError = "Не удалось изменить автозапуск: \(error.localizedDescription)"
+            localError = l10n.t(
+                "Could not change launch at login: \(error.localizedDescription)",
+                "Не удалось изменить автозапуск: \(error.localizedDescription)"
+            )
         }
     }
 
@@ -364,7 +415,10 @@ final class AppModel: ObservableObject {
     func showAbout() {
         NSApp.activate(ignoringOtherApps: true)
         let credits = NSAttributedString(
-            string: "Помидорный таймер с блокировкой сайтов.\nПомощник работает в фоне и переживает закрытие приложения.",
+            string: l10n.t(
+                "A Pomodoro timer with site blocking.\nThe helper runs in the background and survives closing the app.",
+                "Помидорный таймер с блокировкой сайтов.\nПомощник работает в фоне и переживает закрытие приложения."
+            ),
             attributes: [
                 .font: NSFont.systemFont(ofSize: 11),
                 .foregroundColor: NSColor.secondaryLabelColor,
@@ -382,6 +436,11 @@ final class AppModel: ObservableObject {
     }
 
     // MARK: - Settings persistence
+
+    private static func loadLanguage() -> AppLanguage {
+        guard let raw = UserDefaults.standard.string(forKey: languageKey) else { return .en }
+        return AppLanguage(rawValue: raw) ?? .en
+    }
 
     private static func loadSettings() -> PomodoroSettings {
         guard let data = UserDefaults.standard.data(forKey: settingsKey),
