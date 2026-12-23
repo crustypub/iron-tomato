@@ -38,8 +38,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             .receive(on: RunLoop.main)
             .sink { [weak self] _ in self?.updateStatusItem() }
             .store(in: &cancellables)
-        model.$now
-            .receive(on: RunLoop.main)
+        // The countdown lives in the status item, not in the popover's observable state.
+        Timer.publish(every: 0.25, on: .main, in: .common)
+            .autoconnect()
             .sink { [weak self] _ in self?.updateStatusItem() }
             .store(in: &cancellables)
         updateStatusItem()

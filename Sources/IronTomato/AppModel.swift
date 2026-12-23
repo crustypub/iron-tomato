@@ -39,7 +39,6 @@ final class AppModel: ObservableObject {
     }
     @Published private(set) var snapshot: HelperReply?
     @Published private(set) var helperAvailable = false
-    @Published private(set) var now = Date()
     @Published var localError: String?
     @Published var showCancelConfirmation = false
     @Published private(set) var actionInFlight = false
@@ -125,7 +124,7 @@ final class AppModel: ObservableObject {
     }
 
     var remainingSeconds: TimeInterval {
-        max(0, activeDeadline?.timeIntervalSince(now) ?? 0)
+        max(0, activeDeadline?.timeIntervalSinceNow ?? 0)
     }
 
     var countdownText: String {
@@ -141,9 +140,11 @@ final class AppModel: ObservableObject {
     // MARK: - Polling
 
     private func tick() {
-        now = Date()
+        // Countdown rendering is driven by TimelineView and the menu bar timer, so polling
+        // never publishes clock changes and cannot re-render (or defocus) the whole popover.
+        let current = Date()
         let interval: TimeInterval = isSessionActive ? 0.5 : 2.0
-        if now.timeIntervalSince(lastRefresh) >= interval {
+        if current.timeIntervalSince(lastRefresh) >= interval {
             refresh()
         }
     }
@@ -164,11 +165,19 @@ final class AppModel: ObservableObject {
                 self.lastRefresh = Date()
                 switch result {
                 case .success(let reply):
-                    self.helperAvailable = true
+                    // @Published fires even when the value is unchanged; keep idle polls silent
+                    // so SwiftUI does not rebuild (and defocus) the popover every 2 seconds.
+                    if !self.helperAvailable {
+                        self.helperAvailable = true
+                    }
                     self.apply(reply, clearLocalError: false, playSounds: true)
                 case .failure:
-                    self.helperAvailable = false
-                    self.snapshot = nil
+                    if self.helperAvailable {
+                        self.helperAvailable = false
+                    }
+                    if self.snapshot != nil {
+                        self.snapshot = nil
+                    }
                 }
             }
         }
@@ -176,7 +185,9 @@ final class AppModel: ObservableObject {
 
     private func apply(_ reply: HelperReply, clearLocalError: Bool, playSounds: Bool) {
         let previousPhase = snapshot?.state.phase
-        snapshot = reply
+        if snapshot != reply {
+            snapshot = reply
+        }
         if clearLocalError {
             localError = reply.error
         }
@@ -189,6 +200,16 @@ final class AppModel: ObservableObject {
     }
 
     // MARK: - Commands
+
+    func applyPreset(_ preset: IntervalPreset) {
+        guard !isSessionActive else { return }
+        var updated = settings
+        updated.workMinutes = preset.workMinutes
+        updated.shortRestMinutes = preset.shortRestMinutes
+        updated.longRestMinutes = preset.longRestMinutes
+        updated.worksPerSet = preset.worksPerSet
+        settings = updated
+    }
 
     func startWork() {
         guard !actionInFlight else { return }

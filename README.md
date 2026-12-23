@@ -66,7 +66,7 @@ grep -A20 'IronTomato' /etc/hosts
 
 ### Как пользоваться
 
-- **Интервалы** — рабочий интервал, короткий и длинный перерыв, число рабочих интервалов в сете. Во время активной сессии заблокированы и применятся со следующего «Старта».
+- **Интервалы** — готовый пресет из селекта («Стандарт», «Классика», «Спринт», «Глубокая работа») или ручной ввод чисел: рабочий интервал, короткий и длинный перерыв, число рабочих интервалов в сете. После ручной правки селект показывает «Свои настройки». Во время активной сессии поля заблокированы и применятся со следующего «Старта».
 - **Сайты** — по одному домену в строке. Можно вставлять целые ссылки: `https://www.youtube.com/watch?v=...` превратится в `youtube.com`.
 - **Звуки** — системный звук при завершении рабочего интервала и перерыва. Играет, только пока приложение запущено.
 - **Общие** — установка/удаление помощника и автозапуск при входе.
@@ -202,7 +202,7 @@ grep -A20 'IronTomato' /etc/hosts
 
 ### Usage
 
-- **«Интервалы»** (Intervals) — work interval, short and long break, number of work intervals per set. Locked while a session is active; changes apply from the next Start.
+- **«Интервалы»** (Intervals) — pick a preset from the dropdown (Standard, Classic, Sprint, Deep Work) or type the work interval, short and long break, and number of work intervals per set manually. After a manual edit the dropdown shows Custom. Locked while a session is active; changes apply from the next Start.
 - **«Сайты»** (Sites) — one domain per line. Full URLs are accepted: `https://www.youtube.com/watch?v=...` becomes `youtube.com`.
 - **«Звуки»** (Sounds) — system sound when work or a break ends. Plays only while the app is running.
 - **«Общие»** (General) — install/remove the helper and toggle launch at login.

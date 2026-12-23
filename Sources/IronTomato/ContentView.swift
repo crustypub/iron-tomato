@@ -87,24 +87,28 @@ struct ContentView: View {
             }
         } else {
             VStack(spacing: 8) {
-                VStack(spacing: 2) {
-                    Text(model.phaseTitle)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                    Text(model.countdownText)
-                        .font(.system(size: 30, weight: .semibold, design: .rounded))
-                        .monospacedDigit()
+                // Only the countdown card refreshes on a timer; buttons and form fields
+                // outside it keep their identity and keyboard focus.
+                TimelineView(.periodic(from: .now, by: 0.25)) { _ in
+                    VStack(spacing: 2) {
+                        Text(model.phaseTitle)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                        Text(model.countdownText)
+                            .font(.system(size: 30, weight: .semibold, design: .rounded))
+                            .monospacedDigit()
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 8)
+                    .background(
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .fill(accentColor.opacity(0.13))
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .stroke(accentColor.opacity(0.3), lineWidth: 1)
+                    )
                 }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 8)
-                .background(
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(accentColor.opacity(0.13))
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .stroke(accentColor.opacity(0.3), lineWidth: 1)
-                )
 
                 if model.phase == .working {
                     Button("Отменить сессию") {
@@ -211,9 +215,36 @@ private struct ErrorBanner: View {
 private struct IntervalsView: View {
     @ObservedObject var model: AppModel
 
+    private var presetBinding: Binding<String?> {
+        Binding(
+            get: { IntervalPreset.matching(model.settings)?.id },
+            set: { id in
+                guard let id, let preset = IntervalPreset.all.first(where: { $0.id == id }) else { return }
+                model.applyPreset(preset)
+            }
+        )
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             VStack(spacing: 0) {
+                HStack(spacing: 8) {
+                    Text("Пресет")
+                        .font(.system(size: 13))
+                    Spacer(minLength: 4)
+                    Picker("Пресет", selection: presetBinding) {
+                        ForEach(IntervalPreset.all) { preset in
+                            Text(preset.name).tag(Optional(preset.id))
+                        }
+                        Text("Свои настройки").tag(String?.none)
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.menu)
+                    .frame(maxWidth: 190, alignment: .trailing)
+                    .accessibilityLabel("Пресет интервалов")
+                }
+                .frame(height: 34)
+                Divider().opacity(0.5)
                 IntervalRow(title: "Рабочий интервал", value: $model.settings.workMinutes, range: 1...180, unit: "мин")
                 Divider().opacity(0.5)
                 IntervalRow(title: "Короткий перерыв", value: $model.settings.shortRestMinutes, range: 1...120, unit: "мин")
@@ -248,17 +279,34 @@ private struct IntervalRow: View {
     let unit: String
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 6) {
             Text(title)
                 .font(.system(size: 13))
             Spacer(minLength: 4)
-            Text(unit.isEmpty ? "\(value)" : "\(value) \(unit)")
-                .font(.system(size: 13))
-                .monospacedDigit()
-            Stepper("", value: $value, in: range)
+            TextField("", value: clampedValue, format: .number)
+                .textFieldStyle(.roundedBorder)
+                .multilineTextAlignment(.trailing)
+                .font(.system(size: 13).monospacedDigit())
+                .frame(width: 44)
+                .controlSize(.small)
+                .accessibilityLabel(title)
+            if !unit.isEmpty {
+                Text(unit)
+                    .font(.system(size: 13))
+                    .foregroundStyle(.secondary)
+            }
+            Stepper("", value: clampedValue, in: range)
                 .labelsHidden()
+                .accessibilityLabel("\(title): изменить")
         }
         .frame(height: 34)
+    }
+
+    private var clampedValue: Binding<Int> {
+        Binding(
+            get: { value },
+            set: { newValue in value = min(max(newValue, range.lowerBound), range.upperBound) }
+        )
     }
 }
 
